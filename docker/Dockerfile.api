@@ -1,0 +1,22 @@
+FROM python:3.14-slim
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+WORKDIR /app
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+
+RUN uv pip install --system --no-cache fastapi uvicorn pydantic scikit-learn joblib numpy && \
+    uv pip install --system --no-cache --no-deps .
+
+ENV MODEL_DIR=/app/models \
+    MODEL_VERSION=v1 \
+    APP_ENV=prod \
+    LOG_LEVEL=info
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')" || exit 1
+
+CMD ["opshw-serve"]

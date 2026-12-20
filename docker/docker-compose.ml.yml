@@ -1,0 +1,32 @@
+services:
+  iris-train:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.train
+    container_name: opshw-iris-train
+    environment:
+      MODEL_DIR: /app/models
+      MODEL_VERSION: v1
+    volumes:
+      - iris_models:/app/models
+
+  iris-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: opshw-iris-api
+    depends_on:
+      iris-train:
+        condition: service_completed_successfully
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_DIR: /app/models
+      MODEL_VERSION: v1
+      APP_ENV: docker
+      LOG_LEVEL: info
+    volumes:
+      - iris_models:/app/models:ro
+
+volumes:
+  iris_models:
