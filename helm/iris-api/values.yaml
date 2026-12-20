@@ -1,0 +1,39 @@
+replicaCount: 2
+
+image:
+  repository: opshw-iris-api
+  tag: local
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8000
+
+config:
+  appEnv: production
+  logLevel: info
+  modelDir: /app/models
+  modelVersion: v1
+
+secret:
+  apiKey: change-me-in-production
+  minioRootUser: minioadmin
+  minioRootPassword: change-me-minio-password
+
+persistence:
+  enabled: true
+  size: 1Gi
+  accessMode: ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+probes:
+  path: /health
+  livenessInitialDelaySeconds: 10
+  readinessInitialDelaySeconds: 5
