@@ -1,0 +1,6 @@
+apiVersion: v2
+name: iris-api
+description: Helm chart for opshw Iris FastAPI inference service (practice 14)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
