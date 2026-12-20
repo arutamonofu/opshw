@@ -1,0 +1,36 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: iris-train-job
+  namespace: opshw
+  labels:
+    app: iris-train
+spec:
+  backoffLimit: 2
+  template:
+    metadata:
+      labels:
+        app: iris-train
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: trainer
+          image: opshw-iris-train:local
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: iris-api-config
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          volumeMounts:
+            - name: models
+              mountPath: /app/models
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: iris-models-pvc
