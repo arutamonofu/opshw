@@ -1,0 +1,17 @@
+services:
+  airflow:
+    image: apache/airflow:2.10.4
+    container_name: opshw-airflow
+    ports:
+      - "8085:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+    volumes:
+      - ../dags:/opt/airflow/dags:ro
+      - ../src:/opt/airflow/src:ro
+      - airflow_home:/opt/airflow/logs
+    command: standalone
+
+volumes:
+  airflow_home:
