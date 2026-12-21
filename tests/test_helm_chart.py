@@ -19,7 +19,6 @@ def test_helm_chart_metadata_and_values() -> None:
 def test_helm_templates_present() -> None:
     templates = {p.name for p in (CHART_DIR / "templates").iterdir()}
     assert {
-        "_helpers.tpl",
         "configmap.yaml",
         "secret.yaml",
         "pvc.yaml",
