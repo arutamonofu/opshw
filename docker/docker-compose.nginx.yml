@@ -3,10 +3,13 @@ services:
     image: nginx:alpine
     container_name: opshw-nginx-demo
     ports:
+      # Пробрасываем порт 8080 на хосте на порт 80 внутри контейнера
       - "8080:80"
     volumes:
+      # :ro (read-only) запрещает контейнеру менять наши локальные файлы
       - ./nginx/index.html:/usr/share/nginx/html/index.html:ro
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # Именованный том: логи Nginx переживут удаление и пересоздание контейнера
       - nginx_logs:/var/log/nginx
 
 volumes:

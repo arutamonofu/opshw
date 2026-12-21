@@ -1,3 +1,4 @@
+# Обычные (несекретные) настройки приложения, вынесенные из кода и Docker-образа
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -20,25 +20,29 @@ def train_iris(
     random_state=42,
 ):
     """Обучает LogisticRegression на Iris и сохраняет model.joblib и metadata.json."""
+    # Загружаем встроенный датасет Iris и делим на train (80%) и test (20%)
     iris = load_iris()
     x_train, x_test, y_train, y_test = train_test_split(
         iris.data,
         iris.target,
         test_size=0.2,
         random_state=random_state,
-        stratify=iris.target,
+        stratify=iris.target,  # равные доли всех 3 классов в train и test
     )
 
+    # Обучаем модель и считаем долю правильных ответов (accuracy) на тесте
     model = LogisticRegression(C=c_value, max_iter=max_iter, random_state=random_state)
     model.fit(x_train, y_train)
     accuracy = float(accuracy_score(y_test, model.predict(x_test)))
 
+    # Создаём каталог версии модели (например, models/v1/)
     out_dir = Path(models_dir) / model_version
     out_dir.mkdir(parents=True, exist_ok=True)
 
     model_path = out_dir / "model.joblib"
     metadata_path = out_dir / "metadata.json"
 
+    # Сохраняем саму модель (бинарник joblib) и её описание (metadata.json)
     joblib.dump(model, model_path)
     metadata = {
         "model_version": model_version,
@@ -56,6 +60,7 @@ def train_iris(
 
 def main():
     parser = argparse.ArgumentParser(description="Обучение классификатора Iris")
+    # Папку и версию можно передать флагом или через переменные окружения (удобно в Docker/K8s)
     parser.add_argument("--models-dir", default=os.getenv("MODEL_DIR", "models"))
     parser.add_argument("--version", default=os.getenv("MODEL_VERSION", "v1"))
     args = parser.parse_args()

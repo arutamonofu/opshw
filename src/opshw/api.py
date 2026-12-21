@@ -12,11 +12,14 @@ from pydantic import BaseModel
 
 app = FastAPI(title="Iris API")
 
+# Кэшируем загруженную модель в памяти, чтобы не читать диск на каждый запрос
 MODEL = None
 METADATA = None
 
 
 class IrisFeatures(BaseModel):
+    """Входная схема JSON: Pydantic сам проверит наличие всех 4 чисел."""
+
     sepal_length: float
     sepal_width: float
     petal_length: float
@@ -24,9 +27,10 @@ class IrisFeatures(BaseModel):
 
 
 def load_model(model_dir: str | None = None, model_version: str | None = None):
-    """Загружает обученную модель и её метаданные с диска."""
+    """Загружает обученную модель и её metadata.json с диска."""
     global MODEL, METADATA
 
+    # Настройки берём из аргументов или переменных окружения (MODEL_DIR, MODEL_VERSION)
     base_dir = Path(model_dir or os.getenv("MODEL_DIR", "models"))
     version = model_version or os.getenv("MODEL_VERSION", "v1")
 
@@ -50,6 +54,7 @@ def load_model(model_dir: str | None = None, model_version: str | None = None):
 
 @app.get("/health")
 def health():
+    """Проверка, что сервис жив и какую версию модели он обслуживает."""
     if MODEL is None:
         load_model()
     return {
@@ -61,10 +66,12 @@ def health():
 
 @app.post("/predict")
 def predict(features: IrisFeatures):
+    """Принимает 4 признака цветка и возвращает предсказанный класс и вероятности."""
     if MODEL is None:
         load_model()
 
     classes = METADATA["classes"]
+    # scikit-learn ожидает двумерный массив формы (1, 4): один объект, 4 признака
     x = np.array(
         [
             [
@@ -89,6 +96,7 @@ def predict(features: IrisFeatures):
 
 
 def main():
+    # host="0.0.0.0" нужен, чтобы сервер принимал запросы снаружи Docker-контейнера
     uvicorn.run(
         "opshw.api:app",
         host=os.getenv("HOST", "0.0.0.0"),
