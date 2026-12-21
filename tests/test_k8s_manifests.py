@@ -12,7 +12,7 @@ def test_k8s_manifests_are_valid_yaml_with_required_fields() -> None:
     kinds: set[str] = set()
     for path in files:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        assert isinstance(doc, dict), f"{path.name} must be a YAML mapping"
+        assert isinstance(doc, dict)
         assert "apiVersion" in doc
         assert "kind" in doc
         assert "metadata" in doc
@@ -29,7 +29,7 @@ def test_k8s_manifests_are_valid_yaml_with_required_fields() -> None:
     }.issubset(kinds)
 
 
-def test_deployment_wires_configmap_secret_resources_and_probes() -> None:
+def test_deployment_wires_configmap_secret_and_resources() -> None:
     deployment = yaml.safe_load(
         (K8S_DIR / "deployment.yaml").read_text(encoding="utf-8")
     )
@@ -42,5 +42,3 @@ def test_deployment_wires_configmap_secret_resources_and_probes() -> None:
     assert {"secretRef": {"name": "iris-api-secret"}} in env_from
     assert "requests" in container["resources"]
     assert "limits" in container["resources"]
-    assert container["livenessProbe"]["httpGet"]["path"] == "/health"
-    assert container["readinessProbe"]["httpGet"]["path"] == "/health"

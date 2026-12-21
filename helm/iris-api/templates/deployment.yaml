@@ -1,55 +1,40 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "iris-api.fullname" . }}
-  labels:
-    {{- include "iris-api.labels" . | nindent 4 }}
+  name: {{ .Release.Name }}-iris-api
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "iris-api.name" . }}
-      app.kubernetes.io/instance: {{ .Release.Name }}
+      app: {{ .Release.Name }}-iris-api
   template:
     metadata:
       labels:
-        {{- include "iris-api.labels" . | nindent 8 }}
+        app: {{ .Release.Name }}-iris-api
     spec:
       containers:
         - name: api
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
-            - name: http
-              containerPort: {{ .Values.service.port }}
+            - containerPort: {{ .Values.service.port }}
           envFrom:
             - configMapRef:
-                name: {{ include "iris-api.fullname" . }}-config
+                name: {{ .Release.Name }}-iris-config
             - secretRef:
-                name: {{ include "iris-api.fullname" . }}-secret
+                name: {{ .Release.Name }}-iris-secret
           resources:
-            {{- toYaml .Values.resources | nindent 12 }}
-          livenessProbe:
-            httpGet:
-              path: {{ .Values.probes.path }}
-              port: http
-            initialDelaySeconds: {{ .Values.probes.livenessInitialDelaySeconds }}
-            periodSeconds: 15
-          readinessProbe:
-            httpGet:
-              path: {{ .Values.probes.path }}
-              port: http
-            initialDelaySeconds: {{ .Values.probes.readinessInitialDelaySeconds }}
-            periodSeconds: 10
-          {{- if .Values.persistence.enabled }}
+            requests:
+              cpu: {{ .Values.resources.requests.cpu }}
+              memory: {{ .Values.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.resources.limits.cpu }}
+              memory: {{ .Values.resources.limits.memory }}
           volumeMounts:
             - name: models
               mountPath: {{ .Values.config.modelDir }}
               readOnly: true
-          {{- end }}
-      {{- if .Values.persistence.enabled }}
       volumes:
         - name: models
           persistentVolumeClaim:
-            claimName: {{ include "iris-api.fullname" . }}-models
-      {{- end }}
+            claimName: {{ .Release.Name }}-iris-models

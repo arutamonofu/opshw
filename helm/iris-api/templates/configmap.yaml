@@ -1,11 +1,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "iris-api.fullname" . }}-config
-  labels:
-    {{- include "iris-api.labels" . | nindent 4 }}
+  name: {{ .Release.Name }}-iris-config
 data:
-  APP_ENV: {{ .Values.config.appEnv | quote }}
-  LOG_LEVEL: {{ .Values.config.logLevel | quote }}
-  MODEL_DIR: {{ .Values.config.modelDir | quote }}
-  MODEL_VERSION: {{ .Values.config.modelVersion | quote }}
+  APP_ENV: "{{ .Values.config.appEnv }}"
+  LOG_LEVEL: "{{ .Values.config.logLevel }}"
+  MODEL_DIR: "{{ .Values.config.modelDir }}"
+  MODEL_VERSION: "{{ .Values.config.modelVersion }}"
