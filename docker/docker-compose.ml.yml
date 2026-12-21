@@ -1,4 +1,5 @@
 services:
+  # Контейнер 1: одноразово обучает модель Iris и сохраняет её в общий том iris_models
   iris-train:
     build:
       context: ..
@@ -10,6 +11,7 @@ services:
     volumes:
       - iris_models:/app/models
 
+  # Контейнер 2: запускается только после успешного завершения обучения
   iris-api:
     build:
       context: ..
@@ -26,6 +28,7 @@ services:
       APP_ENV: docker
       LOG_LEVEL: info
     volumes:
+      # :ro (read-only) — API только читает модель и не может случайно её перезаписать
       - iris_models:/app/models:ro
 
 volumes:

@@ -1,3 +1,4 @@
+# Deployment следит, чтобы в кластере всегда работали 2 копии (пода) сервиса iris-api
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,23 +19,28 @@ spec:
       containers:
         - name: api
           image: opshw-iris-api:local
+          # Не лезть в интернет за образом, если он уже собран локально
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
               name: http
+          # Все ключи из ConfigMap и Secret автоматически станут переменными окружения
           envFrom:
             - configMapRef:
                 name: iris-api-config
             - secretRef:
                 name: iris-api-secret
           resources:
+            # requests — минимум, который планировщик гарантирует при выборе ноды
             requests:
-              cpu: "100m"
+              cpu: "100m" # 0.1 ядра CPU
               memory: "256Mi"
+            # limits — жёсткий потолок (при превышении памяти под получит OOMKilled)
             limits:
-              cpu: "500m"
+              cpu: "500m" # 0.5 ядра CPU
               memory: "512Mi"
           volumeMounts:
+            # readOnly: true — API только читает модель и не может её повредить
             - name: models
               mountPath: /app/models
               readOnly: true

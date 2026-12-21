@@ -1,3 +1,4 @@
+# Стабильный внутренний адрес и балансировщик перед всеми репликами iris-api
 apiVersion: v1
 kind: Service
 metadata:
@@ -6,6 +7,7 @@ metadata:
   labels:
     app: iris-api
 spec:
+  # ClusterIP — сервис доступен только внутри кластера
   type: ClusterIP
   selector:
     app: iris-api

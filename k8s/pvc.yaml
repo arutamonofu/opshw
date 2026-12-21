@@ -1,3 +1,4 @@
+# Заявка на постоянный диск (аналог Docker volume) для хранения обученных моделей
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -7,6 +8,7 @@ metadata:
     app: iris-api
 spec:
   accessModes:
+    # ReadWriteOnce — диск может быть смонтирован на запись одной нодой
     - ReadWriteOnce
   resources:
     requests:

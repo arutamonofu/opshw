@@ -12,11 +12,12 @@ from opshw.iris_train import train_iris
 
 logger = logging.getLogger(__name__)
 
+# Минимально допустимая точность (quality gate): модель хуже порога не идёт дальше
 ACCURACY_THRESHOLD = 0.9
 
 
 def prepare_and_validate_data() -> dict[str, Any]:
-    """Проверяет датасет Iris: форму признаков и отсутствие пропущенных значений."""
+    """Шаг 1: проверяет форму датасета Iris (ожидаем непустой набор с 4 признаками)."""
     iris = load_iris()
     n_samples, n_features = iris.data.shape
     if n_samples == 0 or n_features != 4:
@@ -28,7 +29,7 @@ def train_iris_model(
     models_dir: str = "models",
     model_version: str = "v1",
 ) -> dict[str, Any]:
-    """Обучает модель Iris и сохраняет артефакты."""
+    """Шаг 2: обучает модель Iris и сохраняет её артефакты на диск."""
     return train_iris(models_dir=models_dir, model_version=model_version)
 
 
@@ -36,10 +37,11 @@ def evaluate_and_register_model(
     train_result: dict[str, Any],
     threshold: float = ACCURACY_THRESHOLD,
 ) -> dict[str, Any]:
-    """Проверяет порог качества перед продвижением модели в registry."""
+    """Шаг 3 (quality gate): проверяет порог качества перед продвижением модели."""
     accuracy = float(train_result["metadata"]["accuracy"])
     promoted = accuracy >= threshold
     if not promoted:
+        # Намеренно роняем задачу, чтобы плохая модель не попала в продакшен
         raise ValueError(
             f"Accuracy {accuracy:.4f} ниже минимального порога {threshold:.4f}"
         )
@@ -51,7 +53,7 @@ def evaluate_and_register_model(
 
 
 def notify_complete(eval_result: dict[str, Any]) -> str:
-    """Логирует завершение пайплайна."""
+    """Шаг 4: логирует итоговое сообщение об успешном завершении пайплайна."""
     message = (
         f"Iris pipeline complete: version={eval_result['model_version']}, "
         f"accuracy={eval_result['accuracy']:.4f}, promoted={eval_result['promoted']}"
@@ -68,8 +70,8 @@ try:
         dag_id="iris_mlops_pipeline",
         description="Сквозное обучение, валидация и регистрация модели Iris",
         start_date=datetime(2026, 1, 1),
-        schedule="@daily",
-        catchup=False,
+        schedule="@daily",  # запускать пайплайн раз в день
+        catchup=False,  # не догонять все пропущенные дни начиная с start_date
         tags=["mlops", "iris"],
     ) as dag:
         t_prepare = PythonOperator(
@@ -81,6 +83,7 @@ try:
             python_callable=train_iris_model,
         )
 
+        # xcom_pull забирает небольшой словарь, который вернула предыдущая задача
         def _evaluate(**context: Any) -> dict[str, Any]:
             ti = context["ti"]
             train_res = ti.xcom_pull(task_ids="train_iris_model")
@@ -101,6 +104,8 @@ try:
             python_callable=_notify,
         )
 
+        # Порядок выполнения задач в DAG: prepare -> train -> evaluate -> notify
         t_prepare >> t_train >> t_evaluate >> t_notify
 except ImportError:
+    # Позволяет импортировать и тестировать функции выше через pytest без установленного Airflow
     dag = None

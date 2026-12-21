@@ -1,16 +1,19 @@
+# Порядок выполнения стадий пайплайна CI
 stages:
   - lint
   - test
   - validate
 
+# Стадия 1: проверка стиля и форматирования кода через ruff
 lint:
   stage: lint
   image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim
   script:
-    - uv sync --all-groups --frozen
+    - uv sync --all-groups --frozen # ставим зависимости строго по uv.lock
     - uv run ruff check
     - uv run ruff format --check
 
+# Стадия 2: запуск всех автотестов pytest
 test:
   stage: test
   image: ghcr.io/astral-sh/uv:python3.14-bookworm-slim
@@ -18,6 +21,7 @@ test:
     - uv sync --all-groups --frozen
     - uv run pytest -v
 
+# Стадия 3: проверка синтаксиса Kubernetes YAML и Airflow DAG
 validate:
   stage: validate
   image: python:3.14-slim
